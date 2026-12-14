@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function active() { return request.auth != null && me().aktif == true; }
+    function admin() { return active() && me().role == 'admin'; }
+    match /users/{id} {
+      allow read: if (request.auth != null && request.auth.uid == id) || admin();
+      allow write: if admin();
+    }
+    match /products/{id} {
+      allow read: if active();
+      allow create, delete: if admin();
+      allow update: if admin() || (active() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stok']));
+    }
+    match /transactions/{id} {
+      allow read: if active();
+      allow create: if active() && request.resource.data.kasirId == request.auth.uid;
+      allow update, delete: if admin();
+    }
+    match /{c}/{id} {
+      allow read: if active() && c in ['categories','suppliers','shifts','debts','payments','expenses','returns'];
+      allow write: if admin() && c in ['categories','suppliers','shifts','debts','payments','expenses','returns','purchases'];
+      allow read: if admin() && c == 'purchases';
+      allow create: if active() && c in ['shifts','payments','expenses'] && request.resource.data.kasirId == request.auth.uid;
+      allow create: if active() && c == 'debts' && request.resource.data.jenis == 'piutang';
+      allow update: if active() && ((c == 'shifts' && resource.data.kasirId == request.auth.uid)
+        || (c == 'debts' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dibayar'])));
+    }
+    match /stock_movements/{id} { allow read, write: if admin(); }
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+  }
+}
