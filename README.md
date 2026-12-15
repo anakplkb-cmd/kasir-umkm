@@ -5,7 +5,7 @@
 2. Authentication: aktifkan Email/Password, lalu buat akun admin.
 3. Firestore Database: buat database, tempel isi `firestore.rules` di tab Rules, Publish.
 4. Buat dokumen `users/{UID akun admin}` berisi: nama (string), email (string), role = "admin" (string), aktif = true (boolean).
-5. Di `index.html`: tempel config dan ubah `IS_PREVIEW = false`.
+5. Tempel blok `const firebaseConfig = {...};` ke file `config.js`. Jangan timpa `config.js` saat memperbarui aplikasi.
 
 ## 2. GitHub
 Buat repository baru, pilih "uploading an existing file", unggah semua file di folder ini (bukan zip-nya), lalu Commit.

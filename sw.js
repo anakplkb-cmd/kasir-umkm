@@ -1,5 +1,5 @@
-const CACHE='kasir-v6', FB='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
-const SHELL=['./','index.html','manifest.json','icon-192.png','icon-512.png',
+const CACHE='kasir-v7', FB='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+const SHELL=['./','index.html','manifest.json','config.js','icon-192.png','icon-512.png',
  FB+'app.js',FB+'auth.js',FB+'firestore.js',
  'https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js',
  'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'];

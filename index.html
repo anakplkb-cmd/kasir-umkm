@@ -45,22 +45,23 @@ main{margin:0;padding:14px 14px 100px}.pos{grid-template-columns:1fr}}
 .bar{display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:center;width:100%;background:none;color:#0F172A;padding:6px 0;text-align:left}.bar i{height:12px;border-radius:6px;background:#2563EB;min-width:2px}
 #splash{position:fixed;inset:0;z-index:20;background:#0F172A;color:#fff;display:grid;place-content:center;justify-items:center;gap:16px}#splash i{width:64px;height:64px;border-radius:50%;border:6px solid #ffffff22;border-top-color:#60A5FA;animation:s .8s linear infinite}@keyframes s{to{rotate:360deg}}
 @media(max-width:760px){.x,nav .x{display:none}nav button.m{display:flex}}
+.seg{justify-content:flex-end;margin-bottom:10px}.seg button{padding:5px 14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:12px}
+.kpi{text-align:left;background:#fff;color:#0F172A;border:1px solid #E2E8F0;border-radius:16px;box-shadow:0 4px 14px #0F172A0D}.kpi .big{font-size:21px;display:block}.kpi em{font-size:11px;font-style:normal;color:#64748B}
+.kpi.hero{grid-column:1/-1;background:linear-gradient(135deg,#1D4ED8,#3B82F6);color:#fff}.hero small,.hero em{color:#DBEAFE}.hero .big{font-size:30px}
+.dg{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}.dg .card{margin:0;min-width:0;box-shadow:0 4px 14px #0F172A0D}
+.chart{width:100%;max-height:300px;font-size:10px;fill:#64748B;cursor:pointer}
+.donut{display:flex;gap:14px;align-items:center;margin-top:10px}.donut svg{width:140px;flex:none;font:800 5px sans-serif}.donut>div{flex:1}.donut button{display:flex;gap:8px;align-items:center;width:100%;background:none;color:#0F172A;padding:6px 0}.donut i{width:10px;height:10px;border-radius:3px}.donut b{margin-left:auto}
+.cols{display:flex;gap:2px;align-items:flex-end;height:125px;margin-top:8px}.cols button{flex:1;min-width:0;padding:0;background:none;color:#64748B;font-size:9px}.cols i{display:block;min-height:3px;background:#2563EB;border-radius:4px 4px 0 0}
 </style>
 </head>
 <body>
 <div id="app"><main>Memuat…</main></div><div id="modal"></div><div id="toast"></div><div id="struk"></div><style id="paper"></style><div id="splash"><i></i><b>Menyiapkan kasir…</b></div>
+<script src="config.js"></script>
 <script type="module">
 // KONFIGURASI APLIKASI
-const IS_PREVIEW = false; // ubah ke false SAAT DEPLOY
-
-const firebaseConfig = {
- apiKey: "AIzaSyAZApACk6oGRJagJfPrbj6F4waWyfJYA-Y",
-  authDomain: "app-kasir-d9636.firebaseapp.com",
-  projectId: "app-kasir-d9636",
-  storageBucket: "app-kasir-d9636.firebasestorage.app",
-  messagingSenderId: "1085020740468",
-  appId: "1:1085020740468:web:46a9ab2c4283c9122e6a21"
-};
+// Isi firebaseConfig ada di file config.js
+const IS_PREVIEW = typeof firebaseConfig==='undefined' || firebaseConfig.apiKey==='API_KEY_ANDA';
 
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 const $=s=>document.querySelector(s), rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
@@ -298,12 +299,23 @@ const perKasir=()=>{const m={};for(const t of inRange('transactions')){const k=m
 const simple=(c,label)=>()=>`${act('master',c+'|','Tambah '+label,'')}${card(label,db[c].map(x=>line(esc(x.nama),'',esc(x.info),act('master',c+'|'+x.id,'Ubah')+act('rm',c+'|'+x.id,'Hapus','red'))).join(''))}`;
 Object.assign(views,{
  dash(){
-  const now=day(Date.now()), t=db.transactions.filter(x=>day(x.waktu)===now);
-  const week=[...Array(7)].map((_,n)=>{const d=day(Date.now()-(6-n)*864e5);return[d.slice(5),sum(db.transactions.filter(x=>day(x.waktu)===d)),d]});
-  return `<div class="grid">${stat('Omzet hari ini',rp(sum(t)))}${stat('Transaksi',t.length)}${stat('Piutang',rp(add_(debtList('piutang'),d=>d.total-d.dibayar)))}${stat('Hutang',rp(add_(debtList('hutang'),d=>d.total-d.dibayar)))}</div>
-  ${card('Penjualan 7 hari',bars(week,'dDay'))}${card('Produk terlaris (periode laporan)',bars(items().slice(0,5).map(([id,x])=>[x.n,x.v,id]),'dProd'))}
-  ${card('Metode bayar hari ini',bars(['Tunai','QRIS','Transfer','Tempo'].map(m=>[m,sum(t.filter(x=>x.metode===m)),m]),'dMet'))}
-  ${card('Stok menipis',db.products.filter(p=>p.stok<=5).map(p=>line(esc(p.nama),p.stok)).join(''))}`;
+  const list_=days(), now=list_.at(-1), y=new Date(); y.setDate(y.getDate()-1);
+  const t=onDay('transactions',now), r=onDay('returns',now), p=period(), last=sum(onDay('transactions',day(y)));
+  const delta=last?Math.round((sum(t)-last)/last*100):null;
+  const kpi=(l,v,sub,a,id='',cls='')=>`<button class="kpi ${cls}" data-a="${a}" data-id="${id}"><small>${l}</small><span class="big">${v}</span><em>${sub}</em></button>`;
+  const due=j=>rp(add_(debtList(j),d=>d.total-d.dibayar));
+  const hours=p.map(x=>new Date(x.waktu).getHours()), h0=Math.min(8,...hours), h1=Math.max(20,...hours);
+  const perHour=[...Array(h1-h0+1)].map((_,n)=>[h0+n,sum(p.filter(x=>new Date(x.waktu).getHours()===h0+n))]), top=Math.max(1,...perHour.map(x=>x[1]));
+  return `<div class="row seg">${[7,30].map(n=>act('range',n,n+' hari',range===n?'':'alt')).join('')}</div>
+  <div class="kpis">${kpi('Omzet hari ini',rp(sum(t)),delta===null?'Belum ada data kemarin':`${delta>=0?'▲':'▼'} ${Math.abs(delta)}% dari kemarin`,'dDay',now,'hero')}
+  ${kpi('Transaksi',t.length,'Rata-rata '+rp(t.length?Math.round(sum(t)/t.length):0),'dDay',now)}
+  ${me.role==='admin'?kpi('Laba kotor',rp(sum(t)-sum(r)-hpp(t)+hpp(r)),'Hari ini, setelah retur','go','lap'):''}
+  ${kpi('Piutang',due('piutang'),'Belum dibayar','go','debt')}${me.role==='admin'?kpi('Hutang',due('hutang'),'Ke supplier','go','debt'):''}</div>
+  <div class="dg">${card(`Tren penjualan ${range} hari`,`<small>Total ${rp(sum(p))}, sebelum retur. Ketuk titik untuk detail.</small>`+area(list_.map(d=>[d,sum(onDay('transactions',d))])))}
+  ${card('Metode pembayaran',donut(p))}
+  ${card('5 produk terlaris',bars(rank(p).slice(0,5).map(([id,x],n)=>[`${n+1}. ${x.n}`,x.v,id,`${x.q} pcs`]),'dashProd')||'<small>Belum ada data.</small>')}
+  ${card('Jam ramai',`<div class="cols">${perHour.map(([h,v])=>`<button data-a="dashHour" data-id="${h}" title="${h}.00: ${rp(v)}"><i style="height:${v/top*90}px"></i><span>${h}</span></button>`).join('')}</div>`)}
+  ${card('Stok menipis',db.products.filter(x=>x.stok<=5).map(x=>line(esc(x.nama),x.stok)).join('')||'<small>Semua stok aman.</small>')}</div>`;
  },
  hist:()=>dates()+card('Transaksi',inRange('transactions').map(trxRow).join('')),
  shift(){const s=shiftNow();return (s?`<div class="card"><small>Dibuka ${when(s.waktu)}, modal ${rp(s.modal)}</small><span class="big">Kas seharusnya ${rp(expected(s))}</span>${act('closeShift',s.id,'Tutup shift','')}</div>`:act('openShift','','Buka shift',''))+card('Riwayat shift',[...db.shifts].filter(x=>x.selesai&&(me.role==='admin'||x.kasirId===me.id)).sort((a,b)=>b.waktu-a.waktu).map(x=>line(esc(x.kasir),'Selisih '+rp(x.fisik-x.seharusnya),`${when(x.waktu)} s.d. ${when(x.selesai)}`)).join(''))},
@@ -413,6 +425,32 @@ Object.assign(actions,{
       else{actions.close();toast('Barcode belum terdaftar')}
     });
   }
+});
+let range=7;
+const days=()=>[...Array(range)].map((_,n)=>{const d=new Date();d.setDate(d.getDate()-(range-1-n));return day(d)});
+const onDay=(c,d)=>db[c].filter(x=>day(x.waktu)===d);
+const period=()=>{const s=new Set(days());return db.transactions.filter(t=>s.has(day(t.waktu)))};
+const short=n=>n>=1e6?(n/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt':n>=1e3?Math.round(n/1e3)+' rb':String(Math.round(n));
+function rank(a){const m={};for(const t of a)for(const i of t.items){m[i.id]??={n:i.nama,q:0,v:0};m[i.id].q+=i.qty;m[i.id].v+=i.qty*i.harga}return Object.entries(m).sort((a,b)=>b[1].v-a[1].v)}
+function area(data){
+  const raw=Math.max(1000,...data.map(d=>d[1])),p=10**Math.floor(Math.log10(raw)),max=Math.ceil(raw/p)*p,n=data.length,step=300/(n-1);
+  const X=i=>48+i*step,Y=v=>170-v/max*155,pts=data.map((d,i)=>`${X(i)},${Y(d[1])}`).join(' ');
+  return `<svg class="chart" viewBox="0 0 360 195"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2563EB" stop-opacity=".35"/><stop offset="1" stop-color="#2563EB" stop-opacity="0"/></linearGradient></defs>
+  ${[0,.25,.5,.75,1].map(k=>`<line x1="48" x2="348" y1="${Y(max*k)}" y2="${Y(max*k)}" stroke="#E2E8F0"/><text x="42" y="${Y(max*k)+3}" text-anchor="end">${short(max*k)}</text>`).join('')}
+  <polygon points="48,170 ${pts} 348,170" fill="url(#g)"/><polyline points="${pts}" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linejoin="round"/>
+  ${data.map(([d,v],i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="${n>7?2:4}" fill="#fff" stroke="#2563EB" stroke-width="2"/>${(n-1-i)%Math.ceil(n/7)===0?`<text x="${X(i)}" y="188" text-anchor="middle">${d.slice(8)}/${d.slice(5,7)}</text>`:''}<rect x="${X(i)-step/2}" y="0" width="${step}" height="175" fill="transparent" data-a="dDay" data-id="${d}"><title>${d}: ${rp(v)}</title></rect>`).join('')}</svg>`;
+}
+function donut(p){
+  const total=sum(p);let at=25;
+  const parts=[['Tunai','#2563EB'],['QRIS','#16A34A'],['Transfer','#7C3AED'],['Tempo','#F59E0B']].map(([m,c])=>({m,c,v:sum(p.filter(t=>t.metode===m))}));
+  const ring=parts.filter(x=>x.v).map(x=>{const pc=x.v/total*100,s=`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${x.c}" stroke-width="6" stroke-dasharray="${pc} ${100-pc}" stroke-dashoffset="${at}" data-a="dashMet" data-id="${x.m}"/>`;at-=pc;return s}).join('');
+  return `<div class="donut"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.915" fill="none" stroke="#F1F5F9" stroke-width="6"/>${ring}<text x="21" y="22.5" text-anchor="middle">${short(total)}</text></svg><div>${parts.map(x=>`<button data-a="dashMet" data-id="${x.m}"><i style="background:${x.c}"></i>${x.m}<b>${total?Math.round(x.v/total*100):0}%</b></button>`).join('')}</div></div>`;
+}
+Object.assign(actions,{
+  range:n=>{range=+n;render()},
+  dashMet:m=>list('Pembayaran '+m,period().filter(t=>t.metode===m)),
+  dashProd:id=>list('Transaksi produk ini',period().filter(t=>t.items.some(i=>i.id===id))),
+  dashHour:h=>list(`Transaksi jam ${h}.00`,period().filter(t=>new Date(t.waktu).getHours()===+h))
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)actions[b.dataset.a](b.dataset.id)});
 document.addEventListener('input',e=>{const i=e.target.id;if(i==='scan')grid();if(i==='disc'||i==='pay'||i==='met')calc()});
