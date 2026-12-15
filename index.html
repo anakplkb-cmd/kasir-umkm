@@ -51,15 +51,15 @@ main{margin:0;padding:14px 14px 100px}.pos{grid-template-columns:1fr}}
 <div id="app"><main>Memuat…</main></div><div id="modal"></div><div id="toast"></div><div id="struk"></div><style id="paper"></style><div id="splash"><i></i><b>Menyiapkan kasir…</b></div>
 <script type="module">
 // KONFIGURASI APLIKASI
-const IS_PREVIEW = false; // ubah ke false SAAT DEPLOY
+const IS_PREVIEW = true; // ubah ke false SAAT DEPLOY
 
 const firebaseConfig = {
-   apiKey: "AIzaSyAZApACk6oGRJagJfPrbj6F4waWyfJYA-Y",
-  authDomain: "app-kasir-d9636.firebaseapp.com",
-  projectId: "app-kasir-d9636",
-  storageBucket: "app-kasir-d9636.firebasestorage.app",
-  messagingSenderId: "1085020740468",
-  appId: "1:1085020740468:web:46a9ab2c4283c9122e6a21"
+  apiKey: "API_KEY_ANDA",
+  authDomain: "PROJECT_ID.firebaseapp.com",
+  projectId: "PROJECT_ID",
+  storageBucket: "PROJECT_ID.appspot.com",
+  messagingSenderId: "SENDER_ID",
+  appId: "APP_ID"
 };
 
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
@@ -68,7 +68,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const day=t=>new Date(t).toLocaleDateString('en-CA');
 const db={products:[],transactions:[],stock_movements:[],users:[],settings:[],categories:[],suppliers:[],shifts:[],debts:[],payments:[],expenses:[],purchases:[],returns:[]};
-let me=null,page='dash',cart=[],F,A,fs,auth,unsub=[],pending={},from=day(Date.now()),to=from,cam;
+let loginMsg='',me=null,page='dash',cart=[],F,A,fs,auth,unsub=[],pending={},from=day(Date.now()),to=from,cam;
 
 const toast=m=>{$('#toast').textContent=m;setTimeout(()=>$('#toast').textContent='',3000)};
 
@@ -111,14 +111,16 @@ async function start(){
     unsub.forEach(f=>f());unsub=[];me=null;cart=[];
     for(const k in db)if(k!=='settings')db[k]=[];
     if(!u)return login();
-    unsub.push(F.onSnapshot(F.doc(fs,'users',u.uid),s=>{
-      if(!s.exists()||!s.data().aktif){
-        if(!s.metadata.fromCache){toast('Akun belum terdaftar atau nonaktif');au.signOut(auth)}
+    const gagal=m=>{loginMsg=m;au.signOut(auth)};
+    unsub.push(F.onSnapshot(F.doc(fs,'users',u.uid),{includeMetadataChanges:true},s=>{
+      if(!s.exists()||s.data().aktif!==true){
+        if(!s.metadata.fromCache)gagal(s.exists()?'Field aktif harus bertipe boolean bernilai true.':'Dokumen users/'+u.uid+' belum ada di Firestore.');
+        else if(!navigator.onLine)gagal('Login pertama butuh internet.');
         return;
       }
       const first=!me;me={id:u.uid,...s.data()};
       if(first){listen();render()}
-    }));
+    },e=>gagal(e.code==='permission-denied'?'Akses ditolak. Publish dulu firestore.rules di Firebase.':'Gagal membaca akun: '+e.code)));
   });
 }
 
@@ -195,7 +197,7 @@ const actions={
       if(val('em')!=='admin@demo.id'||val('pw')!=='demo123')return toast('Email atau password salah');
       me=db.users[0];return render();
     }
-    const b=$('[data-a=login]');b.disabled=true;b.textContent='Memeriksa…';
+    loginMsg='';const b=$('[data-a=login]');b.disabled=true;b.textContent='Memeriksa…';
     try{await A.signInWithEmailAndPassword(auth,val('em'),val('pw'))}
     catch{b.disabled=false;b.textContent='Masuk';toast(navigator.onLine?'Email atau password salah':'Login pertama butuh internet')}
   },
@@ -259,7 +261,7 @@ const shop=()=>db.settings.find(s=>s.id==='toko')||{};
 const brand=()=>shop().logo?`<img src="${shop().logo}" class="logo">`:'<span class="logo">🛒</span>';
 function login(){
   stopCam();
-  $('#app').innerHTML=`<div class="auth"><div>${brand()}<span class="big">${esc(shop().nama||'Kasir Toko')}</span><small>Masuk untuk mulai berjualan</small>
+  $('#app').innerHTML=`<div class="auth"><div>${brand()}<span class="big">${esc(shop().nama||'Kasir Toko')}</span><small>Masuk untuk mulai berjualan</small>${loginMsg?`<small style="color:#DC2626;word-break:break-all">${esc(loginMsg)}</small>`:''}
   <input id="em" type="email" autocomplete="username" placeholder="Email" value="${IS_PREVIEW?'admin@demo.id':''}">
   <input id="pw" type="password" autocomplete="current-password" placeholder="Password" value="${IS_PREVIEW?'demo123':''}">
   <label class="row"><input type="checkbox" style="width:auto" onchange="pw.type=this.checked?'text':'password'">Tampilkan password</label>
