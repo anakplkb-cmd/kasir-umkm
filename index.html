@@ -329,7 +329,7 @@ function checkout(){
   const ops=[['transactions',id,trx],...cart.filter(c=>db.products.some(p=>p.id===c.id)).map(c=>['products',c.id,{_inc:{stok:-c.qty}}])];
   if(metode==='Tempo')ops.push(['debts',id,{jenis:'piutang',nama,total:t,dibayar:0,waktu:trx.waktu}]);
   cart=[];$('#disc').value=$('#pay').value=$('#cust').value='';
-  save(ops);render();actions.detail(id);
+  save(ops);if(!db.transactions.some(x=>x.id===id))db.transactions.unshift({id,...trx,_p:true});render();actions.detail(id);
 }
 async function printDoc(html,size){
   $('#paper').textContent=`@page{size:${size==='A4'?'A4;margin:12mm':size+'mm auto;margin:0'}}@media print{#struk{width:${size==='A4'?'auto':size-4+'mm'}!important;padding:${size==='A4'?0:'2mm'}}}`;
