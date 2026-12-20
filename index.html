@@ -77,7 +77,7 @@ header.top{padding:calc(12px + env(safe-area-inset-top)) 0 10px}
 .ttl{grid-column:1/-1}#st{grid-column:2;grid-row:1}
 .pos{grid-template-columns:1fr}.pos aside{position:static}.grid{grid-template-columns:repeat(2,1fr)}.donut svg{width:120px}
 .modal{place-items:end center;padding:0}.modal>div{width:100%;border-radius:22px 22px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}}
-@media print{body>*{display:none!important}body>#struk{display:block!important;font:11px/1.35 monospace}#struk table{width:100%;border-collapse:collapse;font:inherit}#struk td,#struk th{vertical-align:top;text-align:left}#struk td[align=right]{text-align:right}#struk.doc{font:11px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;color:#111}#struk.doc table{margin:6px 0 14px}#struk.doc th{background:#1D4ED8;color:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}#struk.doc th,#struk.doc td{border:1px solid #CBD5E1;padding:4px 6px}#struk.doc td.r,#struk.doc th.r{text-align:right}#struk.doc tr:nth-child(even) td{background:#F8FAFC;print-color-adjust:exact;-webkit-print-color-adjust:exact}#struk.doc h1{font-size:18px}#struk.doc h2{font-size:12.5px;margin:12px 0 4px;color:#1D4ED8}#struk.doc .kop{display:flex;gap:12px;align-items:center;border-bottom:3px solid #1D4ED8;padding-bottom:8px;margin-bottom:10px}#struk.doc img{max-height:56px;max-width:150px}#struk.doc tr{break-inside:avoid}#struk.doc thead{display:table-header-group}.lbls{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}.lbl{border:1px dashed #94A3B8;padding:2mm;text-align:center;break-inside:avoid;font-size:10px}.lbl b{display:block;font-size:11px}.lbl svg{width:100%;height:14mm}}
+@media print{body>*{display:none!important}body>#struk{display:block!important;font:11px/1.35 monospace}#struk table{width:100%;border-collapse:collapse;font:inherit}#struk td,#struk th{vertical-align:top;text-align:left}#struk td[align=right]{text-align:right}#struk.doc{font:11px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;color:#111}#struk.doc table{margin:6px 0 14px}#struk.doc th{background:#1D4ED8;color:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}#struk.doc th,#struk.doc td{border:1px solid #CBD5E1;padding:4px 6px}#struk.doc td.r,#struk.doc th.r{text-align:right}#struk.doc tr:nth-child(even) td{background:#F8FAFC;print-color-adjust:exact;-webkit-print-color-adjust:exact}#struk.doc h1{font-size:18px}#struk.doc h2{font-size:12.5px;margin:12px 0 4px;color:#1D4ED8}#struk.doc .kop{display:flex;gap:12px;align-items:center;border-bottom:3px solid #1D4ED8;padding-bottom:8px;margin-bottom:10px}#struk.doc img{max-height:56px;max-width:150px}#struk.doc tr{break-inside:avoid}#struk.doc thead{display:table-header-group}.lbls{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}.lbl{border:1px dashed #94A3B8;padding:2mm;text-align:center;break-inside:avoid;font-size:10px}.lbl b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lbl svg{width:100%;height:14mm}}
 </style>
 </head>
 <body>
@@ -443,8 +443,9 @@ function checkout(){
   render();actions.detail(id);
 }
 async function printDoc(html,size){
-  $('#paper').textContent=`@page{size:${size==='A4'?'A4;margin:12mm':size+'mm auto;margin:0'}}@media print{#struk{width:${size==='A4'?'auto':size-4+'mm'}!important;padding:${size==='A4'?0:'2mm'}}}`;
-  $('#struk').className=size==='A4'?'doc':'';$('#struk').innerHTML=html;window.JsBarcode&&JsBarcode('#struk .bc').init();
+  const lab=String(size).includes('x'),[LW,LH]=String(size).split('x');
+  $('#paper').textContent=lab?`@page{size:${LW}mm ${LH}mm;margin:0}@media print{#struk{width:${LW}mm!important;padding:0}.lbl{width:${LW}mm;height:${LH}mm;box-sizing:border-box;break-after:page;border:0!important;display:flex;flex-direction:column;justify-content:center}.lbl:last-child{break-after:auto}}`:`@page{size:${size==='A4'?'A4;margin:12mm':size+'mm auto;margin:0'}}@media print{#struk{width:${size==='A4'?'auto':size-4+'mm'}!important;padding:${size==='A4'?0:'2mm'}}}`;
+  $('#struk').className=size==='A4'?'doc':'';$('#struk').innerHTML=html;window.JsBarcode&&JsBarcode('#struk .bc').init();document.querySelectorAll('#struk svg.bc').forEach(s=>{if(!s.getAttribute('viewBox'))s.setAttribute('viewBox',`0 0 ${parseInt(s.getAttribute('width'))} ${parseInt(s.getAttribute('height'))}`)});
   await Promise.all([...$('#struk').querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));print();
 }
 Object.assign(actions,{
@@ -735,20 +736,12 @@ async function impRead(f){
 Object.assign(actions,{
   pflt(k){pfl=k;render()},
   addTier(){const l=document.querySelector('#trows .trow:last-child'),c=l.cloneNode(true);c.querySelectorAll('input').forEach(i=>i.value='');l.after(c)},
-  genBarcode(){let c;do c='899'+Date.now().toString().slice(-9)+Math.floor(Math.random()*10);while(db.products.some(p=>p.barcode===c));$('#fb').value=c},
+  genBarcode(){$('#fb').value=nextCode()},
   impForm:()=>modal(`<b>Import / Export produk</b><small>Produk dicocokkan lewat barcode: yang sudah ada diperbarui (stok tidak diubah), yang belum ada dibuat baru dengan stok dari kolom Stok. Satuan baru ditambahkan otomatis.</small>${act('expProd','','Export produk (.xlsx)','')}${act('tplProd','','Unduh template')}${act('impPick','','Pilih file untuk import')}<input id="pf" type="file" accept=".xlsx,.xls,.csv" hidden>`),
   impPick:()=>$('#pf').click(),
   async expProd(){try{await lib(XLS,()=>window.XLSX);xl(db.products.map(p=>({Barcode:p.barcode||'',Nama:p.nama,Kategori:p.kategori||'',Satuan:p.satuan||'pcs','Harga Beli':p.beli||0,'Harga Jual':p.jual,Stok:p.stok,'Stok Minimum':p.min??5,Kadaluarsa:p.exp||''})),'produk-'+day(Date.now()))}catch(e){toast(e.message)}},
   async tplProd(){try{await lib(XLS,()=>window.XLSX);xl([{Barcode:'8991234567890',Nama:'Contoh Produk',Kategori:'Umum',Satuan:'pcs','Harga Beli':2500,'Harga Jual':4000,Stok:10,'Stok Minimum':5,Kadaluarsa:''}],'template-produk')}catch(e){toast(e.message)}},
   impGo(){const ops=[...impOps,lg('Import produk',impOps.length+' baris')];for(let i=0;i<ops.length;i+=400)save(ops.slice(i,i+400));actions.close();toast('Import dikirim');impOps=[]},
-  lblForm:()=>modal(`<b>Cetak label barcode</b><small>Isi jumlah label per produk. Produk tanpa barcode tidak tampil (buat barcode otomatis di form produk).</small><div style="max-height:42dvh;overflow:auto">${db.products.filter(p=>p.barcode).map(p=>line(esc(p.nama),`<input class="lq" data-p="${p.id}" type="number" min="0" placeholder="0" style="width:76px">`,esc(p.barcode))).join('')||'<small>Belum ada produk berbarcode.</small>'}</div>${pick('lz','Ukuran',[['A4','Kertas A4 (3 kolom)'],['58','Roll 58 mm'],['80','Roll 80 mm']])}${act('lblGo','','Cetak label','')}`),
-  async lblGo(){
-    const items=[...document.querySelectorAll('.lq')].filter(i=>+i.value>0).map(i=>({p:db.products.find(x=>x.id===i.dataset.p),n:Math.min(+i.value,200)}));
-    if(!items.length)return toast('Isi jumlah label');
-    try{await lib(BC,()=>window.JsBarcode)}catch(e){return toast(e.message)}
-    const z=val('lz'),one=p=>`<div class="lbl"><b>${esc(p.nama)}</b><svg class="bc" jsbarcode-value="${esc(p.barcode)}" jsbarcode-format="CODE128" jsbarcode-height="40" jsbarcode-fontsize="12" jsbarcode-margin="0"></svg><b>${rp(p.jual)}</b></div>`;
-    actions.close();printDoc(`<div class="${z==='A4'?'lbls':''}">${items.map(x=>one(x.p).repeat(x.n)).join('')}</div>`,z);
-  }
 });
 document.addEventListener('input',e=>{if(e.target.id==='ps'){psq=e.target.value;$('#pbody').innerHTML=prodBody()}});
 document.addEventListener('change',e=>{if(e.target.id==='pf'&&e.target.files[0])impRead(e.target.files[0])});
@@ -893,6 +886,41 @@ document.addEventListener('change',e=>{
   img.onerror=()=>toast('File bukan gambar yang valid');
   img.src=URL.createObjectURL(e.target.files[0]);
 });
+const ean13=b=>{let s=0;[...b].forEach((c,i)=>s+=+c*(i%2?3:1));return b+((10-s%10)%10)};
+function nextCode(extra=[]){let c;do c=ean13('2'+String(Math.floor(Math.random()*1e11)).padStart(11,'0'));while(db.products.some(p=>p.barcode===c)||extra.includes(c));return c}
+let lq={},lblQ='',lblF='';
+const labelItems=()=>db.products.flatMap(p=>[{k:p.id,p,nama:p.nama,code:p.barcode||'',price:p.jual,unit:false},...(p.units||[]).filter(u=>u.barcode).map(u=>({k:p.id+'~'+u.n,p,nama:`${p.nama} (${u.n})`,code:u.barcode,price:u.harga,unit:true}))]);
+const lblVis=()=>{const q=lblQ.toLowerCase();return labelItems().filter(i=>(i.nama+i.code).toLowerCase().includes(q)&&(!lblF||!i.code))};
+const lblRows=()=>lblVis().map(i=>line(esc(i.nama),`<input class="lq" data-k="${esc(i.k)}" type="number" min="0" value="${lq[i.k]||''}" placeholder="0" style="width:76px">`,i.code?esc(i.code):'<span style="color:#B45309">Belum ada barcode, dibuat otomatis saat cetak</span>')).join('')||'<small>Tidak ada produk.</small>';
+const chk=(id,l,on)=>`<label class="row" style="flex-wrap:nowrap;font-weight:500;color:var(--ink)"><input type="checkbox" id="${id}" ${on?'checked':''} style="width:auto;min-height:0">${l}</label>`;
+Object.assign(actions,{
+  lblForm:()=>modal(`<b>Cetak label barcode</b><input id="lqs" type="search" placeholder="Cari produk atau barcode" value="${esc(lblQ)}">
+    <div class="row"><button class="alt" data-a="lblFill" data-id="1">Isi 1 semua</button><button class="alt" data-a="lblFill" data-id="stok">Sesuai stok</button><button class="alt" data-a="lblFill" data-id="0">Kosongkan</button><button class="alt" data-a="lblNoCode">Tanpa barcode saja</button><button class="alt" data-a="bulkCode">Buat barcode semua yang kosong</button></div>
+    <div id="lrows" style="max-height:32dvh;overflow:auto">${lblRows()}</div>
+    ${pick('lz','Ukuran label',[['A4-3','Kertas A4, 3 kolom'],['A4-4','Kertas A4, 4 kolom'],['50x30','Label 50 × 30 mm'],['40x30','Label 40 × 30 mm'],['33x15','Label 33 × 15 mm'],['58','Roll struk 58 mm'],['80','Roll struk 80 mm']])}
+    <div class="row">${chk('lsn','Nama toko',false)}${chk('lsp','Harga',true)}${chk('lsk','Kode angka',true)}</div>${act('lblGo','','Cetak label','')}`),
+  lblFill(m){lblVis().forEach(i=>{lq[i.k]=m==='stok'?(i.unit?0:Math.min(i.p.stok,200)):+m});$('#lrows').innerHTML=lblRows()},
+  lblNoCode(){lblF=lblF?'':'1';$('#lrows').innerHTML=lblRows()},
+  bulkCode(){
+    const used=[],ops=db.products.filter(p=>!p.barcode).map(p=>{const c=nextCode(used);used.push(c);return['products',p.id,{barcode:c}]});
+    if(!ops.length)return toast('Semua produk sudah punya barcode');
+    const n=ops.length;ops.push(lg('Buat barcode otomatis',n+' produk'));save(ops);toast(n+' barcode dibuat');
+    setTimeout(()=>$('#lrows')&&($('#lrows').innerHTML=lblRows()),500);
+  },
+  async lblGo(){
+    const items=labelItems().filter(i=>lq[i.k]>0);
+    if(!items.length)return toast('Isi jumlah label');
+    try{await lib(BC,()=>window.JsBarcode)}catch(e){return toast(e.message)}
+    const used=[],gen=[];
+    items.forEach(i=>{if(!i.code){i.code=nextCode(used);used.push(i.code);gen.push(['products',i.p.id,{barcode:i.code}])}});
+    if(gen.length){save(gen);toast(gen.length+' barcode baru dibuat dan disimpan')}
+    const [z,cols]=val('lz').split('-'),lab=z.includes('x'),H=lab?+z.split('x')[1]:0,sn=$('#lsn').checked,sp=$('#lsp').checked,sk=$('#lsk').checked;
+    const one=i=>`<div class="lbl" ${lab?`style="font-size:${H<20?7:9}px;padding:1mm"`:''}>${sn?`<small style="color:#000">${esc(shop().nama||'')}</small>`:''}<b>${esc(i.nama)}</b><svg class="bc" ${lab?`style="height:${Math.round(H*(sn?.32:.4))}mm"`:''} jsbarcode-value="${esc(i.code)}" jsbarcode-format="CODE128" jsbarcode-height="40" jsbarcode-displayvalue="${sk}" jsbarcode-fontsize="14" jsbarcode-margin="0"></svg>${sp?`<b>${rp(i.price)}</b>`:''}</div>`;
+    const grid=z==='A4'?` class="lbls" style="grid-template-columns:repeat(${cols||3},1fr)"`:'';
+    actions.close();printDoc(`<div${grid}>${items.map(i=>one(i).repeat(Math.min(200,lq[i.k]))).join('')}</div>`,z);
+  }
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.classList.contains('lq'))lq[t.dataset.k]=+t.value||0;else if(t.id==='lqs'){lblQ=t.value;$('#lrows').innerHTML=lblRows()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)actions[b.dataset.a](b.dataset.id)});
 document.addEventListener('input',e=>{const i=e.target.id;if(i==='scan')grid();if(i==='disc'||i==='pay'||i==='met')calc()});
 document.addEventListener('change',e=>{if(e.target.id==='from'){from=e.target.value;render()}if(e.target.id==='to'){to=e.target.value;render()}});
