@@ -197,9 +197,9 @@ function add(p,un){
   if(add_(cart.filter(c=>c.pid===p.id),c=>c.qty*c.isi)+isi>p.stok)return toast('Stok tidak cukup');
   const c=cart.find(x=>x.id===key);
   c?c.qty++:cart.push({id:key,pid:p.id,nama:u?`${p.nama} (${u.n})`:p.nama,harga:u?u.harga:p.jual,beli:(p.beli||0)*isi,isi,unit:u?u.n:p.satuan||'pcs',qty:1,hb:u?u.harga:p.jual});
-  retier(c||cart.at(-1));drawCart();
+  retier(c||cart.at(-1));drawCart();return true;
 }
-const scanAdd=code=>{const p=byCode(code),c=code.trim();if(!p)return toast('Barcode belum terdaftar');add(p,p.barcode===c?undefined:p.units.find(u=>u.barcode===c).n)};
+const scanAdd=code=>{const p=byCode(code),c=code.trim();if(!p){beep(false);return toast('Barcode belum terdaftar')}beep(!!add(p,p.barcode===c?undefined:p.units.find(u=>u.barcode===c).n))};
 const newCt=()=>({proof:'',pel:'',disc:'',dtipe:'Rp',voucher:'',poin:0,pays:[{m:'Tunai',v:''}]});
 let ct=newCt();
 const ld=c=>{const g=c.harga*c.qty;return c.dv?(c.dj==='%'?Math.round(g*Math.min(c.dv,100)/100):Math.min(c.dv,g)):0};
@@ -416,7 +416,7 @@ Object.assign(views,{
   +card('Penjualan per kasir',bars(perKasir().filter(k=>!kid()||k.id===kid()).map(k=>[k.nama,sum(k.trx),k.id,`${k.trx.length} trx, ${rp(sum(k.trx))}`]),'dKasir'))
   +card('Per produk',bars(items().map(([id,x])=>[x.n,x.v,id,`${x.q} pcs, ${rp(x.v)}`]),'dProd'))+card('Transaksi',t.map(trxRow).join(''));
  },
- set(){const s=shop();return (me.role==='admin'?`<div class="card" style="display:grid;gap:8px"><b>Identitas usaha</b>${brand()}<label>Logo dari perangkat<input type="file" id="logo" accept="image/*"></label>${field('tn','Nama usaha',s.nama)}${field('ta','Alamat',s.alamat)}${field('tc','Catatan struk',s.catatan)}${act('shop','','Simpan','')}</div>`+card('Pembayaran non-tunai',`<b>QRIS</b>${payCfg.qris?`<img src="${payCfg.qris}" style="width:200px;max-width:100%;display:block;margin:8px 0;border-radius:12px;border:1px solid #E2E8F0">`:'<small>Belum ada gambar QRIS.</small>'}<label>Upload gambar QRIS<input type="file" id="qrisf" accept="image/*"></label>${payCfg.qris?act('rmQris','','Hapus QRIS','red'):''}<b style="display:block;margin-top:14px">Rekening bank</b>${bankList().map((b,i)=>line(esc(b.bank),esc(b.rek),'a.n. '+esc(b.an),act('rmBank',i,'Hapus','red'))).join('')}<div style="display:grid;gap:8px;margin-top:10px">${field('bk','Nama bank (mis. BCA)')}${field('br','Nomor rekening')}${field('ba','Atas nama')}${act('addBank','','Tambah rekening','')}</div>`)+card('Backup & Restore',`<small>Unduh salinan seluruh data toko (tanpa akun pengguna) dan simpan di tempat aman.</small><div class="row" style="margin-top:8px">${act('backup','','Unduh backup','')}${act('restPick','','Pulihkan dari file')}</div><input id="rf" type="file" accept=".json" hidden>`)+card('Pengaturan penjualan',`<div style="display:grid;gap:8px">${field('sp1','PPN (%)',s.ppn||0,'number')}${field('sp2','Belanja (Rp) per 1 poin',s.poinPer||10000,'number')}${field('sp3','Nilai 1 poin saat ditukar (Rp)',s.nilaiPoin||100,'number')}${act('saveSales','','Simpan','')}</div>`)+card('Voucher',(s.voucher||[]).map(v=>line(esc(v.kode),v.tipe==='%'?v.nilai+'%':rp(v.nilai),'Minimal belanja '+rp(v.min),act('rmVoucher',v.kode,'Hapus','red'))).join('')+`<div style="display:grid;gap:8px;margin-top:10px">${field('vk','Kode voucher')}<div class="row" style="flex-wrap:nowrap">${pick('vt','Jenis',[['%','Persen'],['Rp','Rupiah']])}${field('vn','Nilai','','number')}</div>${field('vm','Minimal belanja',0,'number')}${act('addVoucher','','Tambah voucher','')}</div>`)+card('Satuan produk',units().map(u=>line(esc(u),'','',act('rmUnit',u,'Hapus','red'))).join('')+`<div class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="nu" placeholder="Satuan baru, mis. dus">${act('addUnit','','Tambah','')}</div>`)+card('Pengguna',db.users.map(u=>line(esc(u.nama),u.role,esc(u.email),act('reset',u.id,'Reset password')+(u.id!==me.id?act('toggle',u.id,u.aktif?'Nonaktifkan':'Aktifkan'):''))).join(''))+act('user','','Tambah kasir',''):'')+`<div class="card"><b>${esc(me.nama)}</b><div class="row">${act('install','','Pasang aplikasi')}${act('logout','','Keluar','red')}</div></div>`}
+ set(){const s=shop();return (me.role==='admin'?`<div class="card" style="display:grid;gap:8px"><b>Identitas usaha</b>${brand()}<label>Logo dari perangkat<input type="file" id="logo" accept="image/*"></label>${field('tn','Nama usaha',s.nama)}${field('ta','Alamat',s.alamat)}${field('tc','Catatan struk',s.catatan)}${act('shop','','Simpan','')}</div>`+card('Pembayaran non-tunai',`<b>QRIS</b>${payCfg.qris?`<img src="${payCfg.qris}" style="width:200px;max-width:100%;display:block;margin:8px 0;border-radius:12px;border:1px solid #E2E8F0">`:'<small>Belum ada gambar QRIS.</small>'}<label>Upload gambar QRIS<input type="file" id="qrisf" accept="image/*"></label>${payCfg.qris?act('rmQris','','Hapus QRIS','red'):''}<b style="display:block;margin-top:14px">Rekening bank</b>${bankList().map((b,i)=>line(esc(b.bank),esc(b.rek),'a.n. '+esc(b.an),act('rmBank',i,'Hapus','red'))).join('')}<div style="display:grid;gap:8px;margin-top:10px">${field('bk','Nama bank (mis. BCA)')}${field('br','Nomor rekening')}${field('ba','Atas nama')}${act('addBank','','Tambah rekening','')}</div>`)+card('Backup & Restore',`<small>Unduh salinan seluruh data toko (tanpa akun pengguna) dan simpan di tempat aman.</small><div class="row" style="margin-top:8px">${act('backup','','Unduh backup','')}${act('restPick','','Pulihkan dari file')}</div><input id="rf" type="file" accept=".json" hidden>`)+card('Pengaturan penjualan',`<div style="display:grid;gap:8px">${field('sp1','PPN (%)',s.ppn||0,'number')}${field('sp2','Belanja (Rp) per 1 poin',s.poinPer||10000,'number')}${field('sp3','Nilai 1 poin saat ditukar (Rp)',s.nilaiPoin||100,'number')}${chk('sp4','Bunyi "bip" saat scan barcode',s.suara!==false)}${act('saveSales','','Simpan','')}</div>`)+card('Voucher',(s.voucher||[]).map(v=>line(esc(v.kode),v.tipe==='%'?v.nilai+'%':rp(v.nilai),'Minimal belanja '+rp(v.min),act('rmVoucher',v.kode,'Hapus','red'))).join('')+`<div style="display:grid;gap:8px;margin-top:10px">${field('vk','Kode voucher')}<div class="row" style="flex-wrap:nowrap">${pick('vt','Jenis',[['%','Persen'],['Rp','Rupiah']])}${field('vn','Nilai','','number')}</div>${field('vm','Minimal belanja',0,'number')}${act('addVoucher','','Tambah voucher','')}</div>`)+card('Satuan produk',units().map(u=>line(esc(u),'','',act('rmUnit',u,'Hapus','red'))).join('')+`<div class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="nu" placeholder="Satuan baru, mis. dus">${act('addUnit','','Tambah','')}</div>`)+card('Pengguna',db.users.map(u=>line(esc(u.nama),u.role,esc(u.email),act('reset',u.id,'Reset password')+(u.id!==me.id?act('toggle',u.id,u.aktif?'Nonaktifkan':'Aktifkan'):''))).join(''))+act('user','','Tambah kasir',''):'')+`<div class="card"><b>${esc(me.nama)}</b><div class="row">${act('install','','Pasang aplikasi')}${act('logout','','Keluar','red')}</div></div>`}
 });
 const pick=(id,label,opts)=>`<label>${label}<select id="${id}">${opts.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></label>`;
 const num=id=>+val(id)||0;
@@ -516,7 +516,7 @@ async function scan(cb){
   if(!window.Html5Qrcode)return toast('Pemindai belum termuat');
   const c=cam2=new Html5Qrcode('cam2');
   try{
-    await c.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:120}},code=>{if(cam2!==c)return;stopScan();navigator.vibrate?.(80);cb(code.trim())});
+    await c.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:120}},code=>{if(cam2!==c)return;stopScan();navigator.vibrate?.(80);beep(true);cb(code.trim())});
     if(cam2!==c)c.stop().then(()=>c.clear()).catch(()=>{});
   }catch{if(cam2===c){cam2=null;toast('Kamera tidak bisa dibuka. Periksa izin kamera.')}}
 }
@@ -680,7 +680,7 @@ Object.assign(actions,{
     if(t.pelId)ops.push(['customers',t.pelId,{_inc:{poin:(t.poinPakai||0)-(t.poinDapat||0),belanja:-t.total}}]);
     done(ops);
   },
-  saveSales(){save([['settings','toko',{ppn:num('sp1'),poinPer:num('sp2')||10000,nilaiPoin:num('sp3')||100}]]);toast('Pengaturan penjualan disimpan')},
+  saveSales(){save([['settings','toko',{ppn:num('sp1'),poinPer:num('sp2')||10000,nilaiPoin:num('sp3')||100,suara:$('#sp4').checked}]]);toast('Pengaturan penjualan disimpan')},
   addVoucher(){
     const kode=val('vk').toUpperCase(),nilai=num('vn');
     if(!/^[A-Z0-9_-]{2,20}$/.test(kode)||nilai<=0)return toast('Isi kode (huruf/angka) dan nilai');
@@ -921,6 +921,17 @@ Object.assign(actions,{
   }
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.classList.contains('lq'))lq[t.dataset.k]=+t.value||0;else if(t.id==='lqs'){lblQ=t.value;$('#lrows').innerHTML=lblRows()}});
+let ac;
+const audio=()=>{try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch{}};
+const beep=(ok=true)=>{
+  if(shop().suara===false)return;
+  try{
+    audio();const o=ac.createOscillator(),g=ac.createGain();
+    o.type=ok?'square':'sawtooth';o.frequency.value=ok?1800:200;g.gain.value=.12;
+    o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+(ok?.09:.28));
+  }catch{}
+};
+['click','keydown'].forEach(ev=>document.addEventListener(ev,audio,{once:true}));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)actions[b.dataset.a](b.dataset.id)});
 document.addEventListener('input',e=>{const i=e.target.id;if(i==='scan')grid();if(i==='disc'||i==='pay'||i==='met')calc()});
 document.addEventListener('change',e=>{if(e.target.id==='from'){from=e.target.value;render()}if(e.target.id==='to'){to=e.target.value;render()}});
